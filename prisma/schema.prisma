@@ -1,0 +1,46 @@
+// backend-api/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+// Model User (Disinkronkan dengan Supabase Auth)
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  createdAt DateTime   @default(now())
+  
+  // Relasi: User punya banyak jadwal
+  schedules Schedule[]
+}
+
+// Model Jadwal (Halaman Catatan)
+model Schedule {
+  id          String    @id @default(uuid())
+  title       String
+  icon        String?   @default("📝") // Emoji default
+  coverImage  String?   // URL Gambar Sampul
+  
+  // FITUR UTAMA: Dynamic Blocks disimpan sebagai JSON
+  // Contoh isi: [{"type": "text", "data": "Halo"}, {"type": "alarm", "time": "08:00"}]
+  blocks      Json      @default("[]")
+
+  isPinned    Boolean   @default(false)
+  reminderAt  DateTime? // Waktu alarm
+  
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // New Fields for Enhanced Features
+  category    String    @default("Personal") // e.g. Work, Personal, Study
+  tags        String[]  @default([])         // Multi-tags: ["Urgent", "Later"]
+}
